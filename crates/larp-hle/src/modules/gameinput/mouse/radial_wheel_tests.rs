@@ -23,7 +23,7 @@ fn driving_radial_wheel_preserves_dedicated_vehicle_shortcuts() {
     cfg.horn_vks = vec![b'G'];
     cfg.radio_vks = vec![b'Q'];
     cfg.headlights_vks = vec![b'H'];
-    for (vk, expected) in [(b'G', LEFT_STICK), (b'Q', LEFT), (b'H', B)] {
+    for (vk, expected) in [(b'G', LEFT_STICK), (b'Q', LEFT), (b'H', X)] {
         let keys = [ks(vk), ks(0x10)];
         assert_eq!(eval_buttons_with_radial(&cfg, &keys, 0, true, false, true, true), expected | A);
     }
@@ -150,4 +150,20 @@ fn workshop_input_restores_custom_shift_ctrl_and_handbrake_bindings() {
     assert_eq!(eval_buttons(&cfg, &[ks(0xA1)], 0, false, false, true), A | X);
     assert_eq!(eval_buttons(&cfg, &[ks(0xA2)], 0, false, false, true), LEFT_STICK);
     assert_eq!(eval_buttons(&cfg, &[ks(0xA1)], 0, true, false, true), A);
+}
+
+#[test]
+fn alternative_movement_keys_keep_vehicle_modifiers_and_gas_brake() {
+    let cfg = build_bindings(&parse_ini_text("move_up = W, NUM9\nmove_down = S, NUM3\n"));
+    for (movement, modifier, expected_button, expected_lt, expected_rt) in [
+        (0x69, 0xA2, LEFT_STICK, 0.0, 1.0),
+        (0x63, 0xA0, A, 1.0, 0.0),
+    ] {
+        let keys = [ks(movement), ks(modifier)];
+        let mut buttons = eval_buttons(&cfg, &keys, 0, true, false, true);
+        let (mut lt, mut rt, mut ly) = (0.0, 0.0, 0.0);
+        apply_driving_overrides(&cfg, &keys, 0, false, false,
+            &mut buttons, &mut lt, &mut rt, &mut ly);
+        assert_eq!((buttons, lt, rt, ly), (expected_button, expected_lt, expected_rt, 0.0));
+    }
 }
